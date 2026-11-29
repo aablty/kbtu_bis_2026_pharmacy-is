@@ -3,7 +3,9 @@ import uuid
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.config import get_settings
 from src.core.email import EmailSender, get_email_sender
+from src.core.rate_limit import auth_rate_limiter
 from src.main import app
 from src.repositories.user_repository import UserRepository
 from tests.conftest import RecordingEmailSender
@@ -132,6 +134,54 @@ async def test_wrong_otp_code_is_rejected_and_locks_after_max_attempts(
         "/auth/verify-email", json={"email": email, "code": "000000"}
     )
     assert resp.status_code == 429
+
+
+async def test_login_rate_limited_after_max_failed_attempts(
+    client: AsyncClient, email_sender: RecordingEmailSender
+) -> None:
+    email = unique_email()
+    await _register_and_verify(client, email_sender, email)
+    auth_rate_limiter.reset()
+
+    max_attempts = get_settings().rate_limit_max_attempts
+    for _ in range(max_attempts):
+        resp = await client.post(
+            "/auth/login", json={"email": email, "password": "wrong-password"}
+        )
+        assert resp.status_code == 401
+
+    resp = await client.post(
+        "/auth/login", json={"email": email, "password": "wrong-password"}
+    )
+    assert resp.status_code == 429
+    assert "too many attempts" in resp.json()["detail"].lower()
+
+    # Even the correct password is rejected while the window is still open.
+    resp = await client.post(
+        "/auth/login", json={"email": email, "password": "correct-horse-1"}
+    )
+    assert resp.status_code == 429
+
+
+async def test_failed_login_does_not_rate_limit_forgot_password(
+    client: AsyncClient, email_sender: RecordingEmailSender
+) -> None:
+    """Login and forgot-password must track separate attempt buckets - a
+    locked-out login shouldn't also block the recovery path for the same
+    email/IP in the same window."""
+    email = unique_email()
+    await _register_and_verify(client, email_sender, email)
+    auth_rate_limiter.reset()
+
+    max_attempts = get_settings().rate_limit_max_attempts
+    for _ in range(max_attempts + 1):
+        resp = await client.post(
+            "/auth/login", json={"email": email, "password": "wrong-password"}
+        )
+    assert resp.status_code == 429
+
+    resp = await client.post("/auth/forgot-password", json={"email": email})
+    assert resp.status_code == 200, resp.text
 
 
 async def test_login_wrong_password_rejected(

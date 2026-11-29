@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.core.exceptions import (
     EmailAlreadyRegisteredError,
@@ -14,6 +14,7 @@ from src.core.exceptions import (
     OtpLockedError,
     UserNotFoundError,
 )
+from src.core.rate_limit import check_rate_limit, record_attempt
 from src.core.security import TokenType, create_access_token, decode_token
 from src.repositories.user_repository import UserRepository
 from src.routers.deps import DbSession, get_auth_service
@@ -36,6 +37,45 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
+def _check_login_rate_limit(request: Request, payload: LoginRequest) -> LoginRequest:
+    check_rate_limit(request, payload.email, "login")
+    return payload
+
+
+def _check_verify_email_rate_limit(
+    request: Request, payload: VerifyEmailRequest
+) -> VerifyEmailRequest:
+    check_rate_limit(request, payload.email, "verify-email")
+    return payload
+
+
+def _check_reset_password_rate_limit(
+    request: Request, payload: ResetPasswordRequest
+) -> ResetPasswordRequest:
+    check_rate_limit(request, payload.email, "reset-password")
+    return payload
+
+
+def _check_resend_verification_rate_limit(
+    request: Request, payload: ForgotPasswordRequest
+) -> ForgotPasswordRequest:
+    # resend-verification never exposes success vs. failure to the caller,
+    # so every call counts as an attempt (otherwise nothing would ever
+    # increment the counter). Its own purpose keeps it from sharing a bucket
+    # with the unrelated forgot-password/login actions for the same email.
+    check_rate_limit(request, payload.email, "resend-verification")
+    record_attempt(request, payload.email, "resend-verification")
+    return payload
+
+
+def _check_forgot_password_rate_limit(
+    request: Request, payload: ForgotPasswordRequest
+) -> ForgotPasswordRequest:
+    check_rate_limit(request, payload.email, "forgot-password")
+    record_attempt(request, payload.email, "forgot-password")
+    return payload
+
+
 @router.post(
     "/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED
 )
@@ -55,7 +95,10 @@ async def register(
 
 @router.post("/resend-verification", response_model=MessageResponse)
 async def resend_verification(
-    payload: ForgotPasswordRequest, auth_service: AuthServiceDep
+    payload: Annotated[
+        ForgotPasswordRequest, Depends(_check_resend_verification_rate_limit)
+    ],
+    auth_service: AuthServiceDep,
 ) -> MessageResponse:
     await auth_service.resend_verification(payload.email)
     return MessageResponse(
@@ -65,28 +108,38 @@ async def resend_verification(
 
 @router.post("/verify-email", response_model=MessageResponse)
 async def verify_email(
-    payload: VerifyEmailRequest, auth_service: AuthServiceDep
+    request: Request,
+    payload: Annotated[VerifyEmailRequest, Depends(_check_verify_email_rate_limit)],
+    auth_service: AuthServiceDep,
 ) -> MessageResponse:
     try:
         await auth_service.verify_email(payload.email, payload.code)
     except UserNotFoundError:
+        record_attempt(request, payload.email, "verify-email")
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found") from None
     except OtpExpiredError:
+        record_attempt(request, payload.email, "verify-email")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Code has expired") from None
     except OtpLockedError:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts"
         ) from None
     except OtpInvalidError:
+        record_attempt(request, payload.email, "verify-email")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Incorrect code") from None
     return MessageResponse(message="Email verified. You can now log in.")
 
 
 @router.post("/login", response_model=TokenPair)
-async def login(payload: LoginRequest, auth_service: AuthServiceDep) -> TokenPair:
+async def login(
+    request: Request,
+    payload: Annotated[LoginRequest, Depends(_check_login_rate_limit)],
+    auth_service: AuthServiceDep,
+) -> TokenPair:
     try:
         return await auth_service.login(payload.email, payload.password)
     except InvalidCredentialsError:
+        record_attempt(request, payload.email, "login")
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "Invalid email or password"
         ) from None
@@ -130,7 +183,10 @@ async def refresh(payload: RefreshRequest, session: DbSession) -> TokenPair:
 
 @router.post("/forgot-password", response_model=MessageResponse)
 async def forgot_password(
-    payload: ForgotPasswordRequest, auth_service: AuthServiceDep
+    payload: Annotated[
+        ForgotPasswordRequest, Depends(_check_forgot_password_rate_limit)
+    ],
+    auth_service: AuthServiceDep,
 ) -> MessageResponse:
     try:
         await auth_service.request_password_reset(payload.email)
@@ -144,20 +200,25 @@ async def forgot_password(
 
 @router.post("/reset-password", response_model=MessageResponse)
 async def reset_password(
-    payload: ResetPasswordRequest, auth_service: AuthServiceDep
+    request: Request,
+    payload: Annotated[ResetPasswordRequest, Depends(_check_reset_password_rate_limit)],
+    auth_service: AuthServiceDep,
 ) -> MessageResponse:
     try:
         await auth_service.reset_password(
             payload.email, payload.code, payload.new_password
         )
     except UserNotFoundError:
+        record_attempt(request, payload.email, "reset-password")
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found") from None
     except OtpExpiredError:
+        record_attempt(request, payload.email, "reset-password")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Code has expired") from None
     except OtpLockedError:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts"
         ) from None
     except OtpInvalidError:
+        record_attempt(request, payload.email, "reset-password")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Incorrect code") from None
     return MessageResponse(message="Password reset. You can now log in.")

@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_cleanup_interval_minutes: int = 5
 
+    rate_limit_max_attempts: int = 5
+    rate_limit_window_minutes: int = 15
+
     frontend_base_url: str = "http://localhost:5173"
 
     cloudinary_url: str | None = None
