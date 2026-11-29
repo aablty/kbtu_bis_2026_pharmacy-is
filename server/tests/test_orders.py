@@ -2,10 +2,18 @@ import csv
 import io
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.enums import UserRole
+from src.core.whatsapp import NoopWhatsappSender
+from src.models.enums import FulfillmentType, OrderStatus, UserRole
+from src.models.order import Order
+from src.repositories.order_repository import OrderRepository
+from src.services.notification_service import NotificationService
+from src.services.order_service import OrderService
+from src.services.otp_service import OtpService
 from tests.conftest import MakeUserWithToken, RecordingEmailSender
 
 
@@ -436,6 +444,38 @@ async def test_cancelling_a_paid_order_marks_payment_refunded(
     )
     assert resp.status_code == 200
     assert resp.json()["payment"]["status"] == "refunded"
+
+
+async def test_cancelling_an_order_with_no_payment_skips_refund(
+    db_session: AsyncSession,
+    make_user_with_token: MakeUserWithToken,
+    email_sender: RecordingEmailSender,
+) -> None:
+    """An order with no associated paid Payment row (e.g. payment was never
+    recorded) must still cancel directly - no Payment to refund, no error."""
+    customer, _ = await make_user_with_token(UserRole.CUSTOMER)
+    admin, _ = await make_user_with_token(UserRole.ADMIN)
+
+    order = Order(
+        customer_id=customer.user_id,
+        status=OrderStatus.CONFIRMED,
+        fulfillment_type=FulfillmentType.PICKUP,
+        total_amount=Decimal("0.00"),
+    )
+    OrderRepository(db_session).add(order)
+    await db_session.commit()
+
+    service = OrderService(
+        db_session,
+        OtpService(db_session, email_sender, NoopWhatsappSender()),
+        NotificationService(db_session, NoopWhatsappSender()),
+    )
+    updated = await service.update_status(
+        order.order_id, OrderStatus.CANCELLED, admin.user_id
+    )
+
+    assert updated.status == OrderStatus.CANCELLED
+    assert await service.get_payment(order.order_id) is None
 
 
 async def test_order_item_includes_medicine_name(
