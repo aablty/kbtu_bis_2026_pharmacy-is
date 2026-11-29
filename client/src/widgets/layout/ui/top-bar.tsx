@@ -16,17 +16,20 @@ import {
 
 /**
  * Sticky header with a blurred backdrop. `children` are the page nav items (left, after the logo);
- * `actions` are icon buttons on the right; `account` is the profile dropdown (guests get the language switch instead).
- * `mobileMenu` replaces the nav and account block inside the mobile sheet; `mobileActions` sit left of the menu button.
+ * `search` sits right of the nav; `actions` are icon buttons on the right; `account` is the profile
+ * dropdown (guests get the language switch instead). `mobileMenu` replaces the nav and account block
+ * inside the mobile sheet; `mobileActions` sit left of the menu button.
  */
 export function TopBar({
   children,
+  search,
   actions,
   account,
   mobileMenu,
   mobileActions,
 }: {
   children?: ReactNode;
+  search?: ReactNode;
   actions?: ReactNode;
   account?: ReactNode;
   mobileMenu?: ReactNode;
@@ -44,6 +47,7 @@ export function TopBar({
         <nav className="hidden items-center gap-1 md:flex">{children}</nav>
 
         <div className="ml-auto hidden items-center gap-1 md:flex">
+          {search}
           {actions}
           {account ?? <LocaleToggle />}
         </div>

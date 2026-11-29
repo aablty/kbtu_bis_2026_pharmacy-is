@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import type { Medicine } from "@/shared/api";
+import { formatPrice } from "@/shared/lib/format-price";
 import { Badge } from "@/shared/ui/badge";
-import { formatPrice } from "../model/format-price";
 import { ImageStrip } from "./image-strip";
 
 /** `action` is rendered beside the price, above the card link (e.g. the cart control). */

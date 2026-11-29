@@ -23,6 +23,7 @@ from src.routers import (
     orders,
     prescriptions,
     sales,
+    search,
     suppliers,
     users,
 )
@@ -61,6 +62,7 @@ app.mount("/uploads", StaticFiles(directory="uploads", check_dir=False), name="u
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(users.admin_router)
 app.include_router(suppliers.router)
 app.include_router(categories.router)
 app.include_router(medicines.router)
@@ -70,6 +72,7 @@ app.include_router(prescriptions.router)
 app.include_router(notifications.router)
 app.include_router(analytics.router)
 app.include_router(batches.router)
+app.include_router(search.router)
 
 
 @app.get("/health")

@@ -60,5 +60,12 @@ export type {
 } from "./order-types";
 export { prescriptionEndpoints } from "./prescription-endpoints";
 export type { Prescription, PrescriptionStatus } from "./prescription-types";
+export { searchEndpoints } from "./search-endpoints";
+export type {
+  SearchMedicineResult,
+  SearchOrderResult,
+  SearchPrescriptionResult,
+  SearchResults,
+} from "./search-types";
 export { staffEndpoints } from "./staff-endpoints";
 export { userEndpoints } from "./user-endpoints";

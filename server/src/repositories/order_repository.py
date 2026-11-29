@@ -1,5 +1,6 @@
-from sqlalchemy import select
+from sqlalchemy import cast, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.types import String
 
 from src.models.enums import OrderStatus
 from src.models.order import Order
@@ -65,6 +66,22 @@ class OrderRepository:
         result = await self._session.execute(
             select(Order).order_by(Order.created_at.desc())
         )
+        return list(result.scalars().all())
+
+    async def search_by_id(
+        self, query: str, limit: int, customer_id: int | None = None
+    ) -> list[Order]:
+        """Partial/exact match on order_id - orders have no separate human
+        number, so the PK cast to text is what a search bar matches against."""
+        stmt = (
+            select(Order)
+            .where(cast(Order.order_id, String).ilike(f"%{query}%"))
+            .order_by(Order.created_at.desc())
+            .limit(limit)
+        )
+        if customer_id is not None:
+            stmt = stmt.where(Order.customer_id == customer_id)
+        result = await self._session.execute(stmt)
         return list(result.scalars().all())
 
     async def get_items(self, order_id: int) -> list[OrderItem]:

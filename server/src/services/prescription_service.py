@@ -66,6 +66,11 @@ class PrescriptionService:
     async def list_all(self) -> list[Prescription]:
         return await self._repo.list_all()
 
+    async def search_by_id(
+        self, query: str, limit: int, customer_id: int | None = None
+    ) -> list[Prescription]:
+        return await self._repo.search_by_id(query, limit, customer_id)
+
     async def review(
         self, prescription_id: int, reviewer_id: int, approve: bool, reason: str | None
     ) -> Prescription:

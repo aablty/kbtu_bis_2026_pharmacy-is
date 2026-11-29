@@ -128,6 +128,17 @@
     "menu": "Menu",
     "catalog": "Catalog"
   },
+  "search": {
+    "openLabel": "Search",
+    "placeholder": "Search medicines, orders, prescriptions…",
+    "loading": "Searching…",
+    "error": "Could not load search results.",
+    "empty": "No results found.",
+    "medicines": "Medicines",
+    "orders": "Orders",
+    "prescriptions": "Prescriptions",
+    "prescriptionLabel": "Prescription #{{id}}"
+  },
   "catalog": {
     "title": "Catalog",
     "search": "Search by name or manufacturer",

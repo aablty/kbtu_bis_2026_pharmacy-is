@@ -208,6 +208,11 @@ class OrderService:
     async def list_all(self) -> list[Order]:
         return await self._orders.list_all()
 
+    async def search_by_id(
+        self, query: str, limit: int, customer_id: int | None = None
+    ) -> list[Order]:
+        return await self._orders.search_by_id(query, limit, customer_id)
+
     async def get_items_for_orders(self, order_ids: list[int]) -> list[OrderItem]:
         return await self._orders.get_items_for_orders(order_ids)
 

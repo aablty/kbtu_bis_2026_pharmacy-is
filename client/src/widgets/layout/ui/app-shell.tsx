@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { CartLink } from "@/features/cart";
+import { GlobalSearch } from "@/features/global-search";
 import { NotificationsBell } from "@/features/notifications";
 import { useSessionStore } from "@/shared/auth";
 import { AccountMenu } from "./account-menu";
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <TopBar
+        search={<GlobalSearch />}
         actions={
           <>
             <CartLink />
@@ -47,7 +49,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         mobileMenu={
           <MobileMenu user={user} isStaff={isStaff} isAdmin={isAdmin} />
         }
-        mobileActions={user ? <NotificationsBell /> : null}
+        mobileActions={
+          user ? (
+            <>
+              <GlobalSearch />
+              <NotificationsBell />
+            </>
+          ) : null
+        }
       >
         {user?.role === "customer" ? null : (
           <NavItem to="/catalog" label={t("nav.catalog")} />
