@@ -5,6 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.exceptions import (
+    AccountDeactivatedError,
+    CannotModifyOwnAccountError,
     EmailAlreadyRegisteredError,
     EmailNotVerifiedError,
     InvalidCredentialsError,
@@ -111,6 +113,8 @@ class AuthService:
             raise InvalidCredentialsError(email)
         if user.email_verified_at is None:
             raise EmailNotVerifiedError(email)
+        if not user.is_active:
+            raise AccountDeactivatedError(email)
 
         return self._issue_tokens(user)
 
@@ -191,6 +195,45 @@ class AuthService:
 
     async def search_users(self, query: str, limit: int) -> list[User]:
         return await self._users.search_by_name_or_email(query, limit)
+
+    async def list_users_admin(
+        self,
+        q: str | None,
+        role: UserRole | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[User], int]:
+        return await self._users.list_admin(q, role, limit, offset)
+
+    async def get_user_admin(self, user_id: int) -> User:
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise UserNotFoundError(str(user_id))
+        return user
+
+    async def update_user_admin(
+        self,
+        actor: User,
+        user_id: int,
+        role: UserRole | None,
+        is_active: bool | None,
+    ) -> User:
+        """Admin-only: change a user's role and/or active flag. An admin can't
+        demote or deactivate their own account - that would let an admin lock
+        themselves out with no one else able to undo it."""
+        if user_id == actor.user_id and (
+            (role is not None and role != actor.role)
+            or (is_active is not None and not is_active)
+        ):
+            raise CannotModifyOwnAccountError()
+
+        user = await self.get_user_admin(user_id)
+        if role is not None:
+            user.role = role
+        if is_active is not None:
+            user.is_active = is_active
+        await self._session.commit()
+        return user
 
     async def change_password(
         self, user: User, current_password: str, new_password: str

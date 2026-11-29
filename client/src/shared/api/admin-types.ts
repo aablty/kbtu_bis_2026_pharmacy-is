@@ -1,3 +1,5 @@
+import type { UserRole } from "./auth-types";
+
 export interface Supplier {
   supplier_id: number;
   name: string;
@@ -67,4 +69,24 @@ export interface Batch {
   expiry_date: string;
   barcode: string;
   received_at: string;
+}
+
+export interface AdminUserView {
+  user_id: number;
+  email: string;
+  full_name: string | null;
+  role: UserRole;
+  phone: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AdminUserListResponse {
+  items: AdminUserView[];
+  total: number;
+}
+
+export interface AdminUserUpdate {
+  role?: UserRole;
+  is_active?: boolean;
 }

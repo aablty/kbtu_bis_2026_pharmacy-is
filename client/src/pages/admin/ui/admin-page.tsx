@@ -15,6 +15,7 @@ import {
   SearchIcon,
   Trash2Icon,
   TruckIcon,
+  UsersIcon,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,6 +55,7 @@ import {
   type Values,
 } from "./crud-panel";
 import { ReceivingActivityPanel } from "./receiving-activity-panel";
+import { UsersPanel } from "./users-panel";
 import { WastagePanel } from "./wastage-panel";
 
 const PAGE_SIZE = 50;
@@ -163,6 +165,15 @@ export function AdminPage() {
               <ClipboardListIcon />
               {t("admin.entities.receiving")}
             </TabsTrigger>
+            <TabsTrigger
+              className="flex-none"
+              value="users"
+              aria-label={t("admin.entities.users")}
+              title={t("admin.entities.users")}
+            >
+              <UsersIcon />
+              {t("admin.entities.users")}
+            </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="analytics" className="mt-4 min-w-0">
@@ -182,6 +193,9 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="receiving" className="mt-4 min-w-0">
           <ReceivingActivityPanel />
+        </TabsContent>
+        <TabsContent value="users" className="mt-4 min-w-0">
+          <UsersPanel />
         </TabsContent>
       </Tabs>
     </AppShell>

@@ -1,4 +1,7 @@
 import type {
+  AdminUserListResponse,
+  AdminUserUpdate,
+  AdminUserView,
   Batch,
   BatchInput,
   CategoryInput,
@@ -6,6 +9,7 @@ import type {
   Supplier,
   SupplierInput,
 } from "./admin-types";
+import type { UserRole } from "./auth-types";
 import type { Category, Medicine } from "./catalog-types";
 import { apiClient } from "./client";
 
@@ -45,5 +49,20 @@ export const adminEndpoints = {
   batches: {
     create: (body: BatchInput) =>
       apiClient.post<Batch>("/batches", body).then((r) => r.data),
+  },
+  users: {
+    list: (params: {
+      q?: string;
+      role?: UserRole;
+      limit: number;
+      offset: number;
+    }) =>
+      apiClient
+        .get<AdminUserListResponse>("/admin/users", { params })
+        .then((r) => r.data),
+    update: (id: number, body: AdminUserUpdate) =>
+      apiClient
+        .patch<AdminUserView>(`/admin/users/${id}`, body)
+        .then((r) => r.data),
   },
 };

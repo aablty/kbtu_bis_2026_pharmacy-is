@@ -441,7 +441,22 @@
       "medicines": "Medicines",
       "analytics": "Analytics",
       "wastage": "Wastage",
-      "receiving": "Receiving activity"
+      "receiving": "Receiving activity",
+      "users": "Users"
+    },
+    "users": {
+      "searchPlaceholder": "Search by name or email…",
+      "allRoles": "All roles",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "createdAt": "Joined",
+      "empty": "No users match your search.",
+      "selfRoleHint": "You can't change your own role.",
+      "selfActiveHint": "You can't deactivate your own account.",
+      "confirmDeactivateTitle": "Deactivate user?",
+      "confirmDeactivate": "\"{{name}}\" won't be able to sign in until reactivated.",
+      "deactivate": "Deactivate"
     },
     "wastage": {
       "totalQuantity": "Total units written off",

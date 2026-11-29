@@ -63,6 +63,7 @@ app.mount("/uploads", StaticFiles(directory="uploads", check_dir=False), name="u
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(users.admin_router)
+app.include_router(users.admin_router)
 app.include_router(suppliers.router)
 app.include_router(categories.router)
 app.include_router(medicines.router)

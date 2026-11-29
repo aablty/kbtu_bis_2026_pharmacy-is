@@ -1,5 +1,8 @@
 export { adminEndpoints } from "./admin-endpoints";
 export type {
+  AdminUserListResponse,
+  AdminUserUpdate,
+  AdminUserView,
   Batch,
   BatchInput,
   CategoryInput,

@@ -3,13 +3,18 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.core.exceptions import (
+    CannotModifyOwnAccountError,
     InvalidCurrentPasswordError,
     PasswordNotSetError,
     PhoneAlreadyRegisteredError,
+    UserNotFoundError,
 )
 from src.models.enums import UserRole
 from src.routers.deps import CurrentUser, get_auth_service, require_role
 from src.schemas.auth import (
+    AdminUserListResponse,
+    AdminUserUpdate,
+    AdminUserView,
     MessageResponse,
     NotificationPrefsUpdate,
     PasswordChangeRequest,
@@ -20,6 +25,11 @@ from src.schemas.auth import (
 from src.services.auth_service import AuthService
 
 router = APIRouter(prefix="/users", tags=["users"])
+admin_router = APIRouter(
+    prefix="/admin/users",
+    tags=["admin"],
+    dependencies=[Depends(require_role(UserRole.ADMIN))],
+)
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 _STAFF_ROLES = (UserRole.ADMIN, UserRole.PHARMACIST, UserRole.CASHIER)
@@ -91,3 +101,47 @@ async def change_my_password(
             "This account has no password yet - set one with forgot password",
         ) from None
     return MessageResponse(message="Password changed")
+
+
+@admin_router.get("", response_model=AdminUserListResponse)
+async def list_users_admin(
+    auth_service: AuthServiceDep,
+    q: Annotated[str | None, Query(max_length=120)] = None,
+    role: UserRole | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> AdminUserListResponse:
+    users, total = await auth_service.list_users_admin(q, role, limit, offset)
+    return AdminUserListResponse(
+        items=[AdminUserView.model_validate(u) for u in users], total=total
+    )
+
+
+@admin_router.get("/{user_id}", response_model=AdminUserView)
+async def get_user_admin(user_id: int, auth_service: AuthServiceDep) -> AdminUserView:
+    try:
+        user = await auth_service.get_user_admin(user_id)
+    except UserNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found") from None
+    return AdminUserView.model_validate(user)
+
+
+@admin_router.patch("/{user_id}", response_model=AdminUserView)
+async def update_user_admin(
+    user_id: int,
+    payload: AdminUserUpdate,
+    current_user: CurrentUser,
+    auth_service: AuthServiceDep,
+) -> AdminUserView:
+    try:
+        user = await auth_service.update_user_admin(
+            current_user, user_id, payload.role, payload.is_active
+        )
+    except CannotModifyOwnAccountError:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "You cannot change your own role or deactivate your own account",
+        ) from None
+    except UserNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found") from None
+    return AdminUserView.model_validate(user)

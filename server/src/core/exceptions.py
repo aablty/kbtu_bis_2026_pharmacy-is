@@ -18,6 +18,14 @@ class EmailNotVerifiedError(DomainError):
     pass
 
 
+class AccountDeactivatedError(DomainError):
+    pass
+
+
+class CannotModifyOwnAccountError(DomainError):
+    pass
+
+
 class UserNotFoundError(DomainError):
     pass
 

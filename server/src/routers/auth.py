@@ -4,6 +4,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.core.exceptions import (
+    AccountDeactivatedError,
     EmailAlreadyRegisteredError,
     EmailNotVerifiedError,
     GoogleTokenInvalidError,
@@ -150,6 +151,10 @@ async def login(
         ) from None
     except EmailNotVerifiedError:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Email not verified") from None
+    except AccountDeactivatedError:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "This account has been deactivated"
+        ) from None
 
 
 @router.post("/google", response_model=TokenPair)
