@@ -5,6 +5,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from src.core.config import get_settings
 from src.core.database import AsyncSessionLocal
 from src.core.email import get_email_sender
+from src.core.whatsapp import get_whatsapp_sender
 from src.services.notification_service import NotificationService
 from src.services.otp_service import OtpService
 
@@ -14,7 +15,7 @@ settings = get_settings()
 
 async def cleanup_expired_otps() -> None:
     async with AsyncSessionLocal() as session:
-        service = OtpService(session, get_email_sender())
+        service = OtpService(session, get_email_sender(), get_whatsapp_sender())
         deleted = await service.cleanup_expired()
         if deleted:
             logger.info("OTP cleanup: removed %d expired/consumed codes", deleted)
@@ -22,7 +23,7 @@ async def cleanup_expired_otps() -> None:
 
 async def check_batches_expiring_soon() -> None:
     async with AsyncSessionLocal() as session:
-        service = NotificationService(session)
+        service = NotificationService(session, get_whatsapp_sender())
         await service.notify_staff_batches_expiring_soon()
         await session.commit()
 

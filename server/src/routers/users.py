@@ -2,11 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from src.core.exceptions import InvalidCurrentPasswordError, PasswordNotSetError
+from src.core.exceptions import (
+    InvalidCurrentPasswordError,
+    PasswordNotSetError,
+    PhoneAlreadyRegisteredError,
+)
 from src.models.enums import UserRole
 from src.routers.deps import CurrentUser, get_auth_service, require_role
 from src.schemas.auth import (
     MessageResponse,
+    NotificationPrefsUpdate,
     PasswordChangeRequest,
     UserProfile,
     UserSearchResult,
@@ -42,6 +47,23 @@ async def get_my_profile(current_user: CurrentUser) -> UserProfile:
 @router.patch("/me", response_model=UserProfile)
 async def update_my_profile(
     payload: UserUpdate, current_user: CurrentUser, auth_service: AuthServiceDep
+) -> UserProfile:
+    try:
+        user = await auth_service.update_profile(
+            current_user, payload.model_dump(exclude_unset=True)
+        )
+    except PhoneAlreadyRegisteredError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Phone number already registered"
+        ) from None
+    return UserProfile.model_validate(user)
+
+
+@router.patch("/me/notification-prefs", response_model=UserProfile)
+async def update_my_notification_prefs(
+    payload: NotificationPrefsUpdate,
+    current_user: CurrentUser,
+    auth_service: AuthServiceDep,
 ) -> UserProfile:
     user = await auth_service.update_profile(
         current_user, payload.model_dump(exclude_unset=True)

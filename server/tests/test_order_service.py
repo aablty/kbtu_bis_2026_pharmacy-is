@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.core.database import engine
 from src.core.email import ConsoleEmailSender
 from src.core.security import hash_password
+from src.core.whatsapp import NoopWhatsappSender
 from src.core.windows_event_loop import use_selector_event_loop_on_windows
 from src.models.category import Category
 from src.models.enums import FulfillmentType, OrderStatus, PaymentMethod, UserRole
@@ -34,7 +35,9 @@ def _order_service(session: AsyncSession) -> OrderService:
     throwaway OtpService (never actually called) just satisfies the
     constructor."""
     return OrderService(
-        session, OtpService(session, ConsoleEmailSender()), NotificationService(session)
+        session,
+        OtpService(session, ConsoleEmailSender(), NoopWhatsappSender()),
+        NotificationService(session, NoopWhatsappSender()),
     )
 
 

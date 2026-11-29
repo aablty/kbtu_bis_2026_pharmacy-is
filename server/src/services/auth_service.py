@@ -11,6 +11,7 @@ from src.core.exceptions import (
     InvalidCurrentPasswordError,
     OtpCooldownError,
     PasswordNotSetError,
+    PhoneAlreadyRegisteredError,
     UserNotFoundError,
 )
 from src.core.google_oauth import verify_google_id_token
@@ -34,21 +35,36 @@ class AuthService:
         self._users = UserRepository(session)
         self._otp = otp_service
 
-    async def register(self, email: str, password: str, full_name: str) -> User:
+    async def register(
+        self, email: str, password: str, full_name: str, phone: str | None = None
+    ) -> User:
         if await self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError(email)
+        if phone is not None and await self._users.get_by_phone(phone) is not None:
+            raise PhoneAlreadyRegisteredError(phone)
 
         user = User(
             email=email,
             password_hash=hash_password(password),
             full_name=full_name,
+            phone=phone,
             role=UserRole.CUSTOMER,
         )
         self._users.add(user)
-        await self._session.flush()
+        try:
+            await self._session.flush()
+        except IntegrityError:
+            # Two concurrent registrations can both pass the checks above
+            # before either flushes - the unique index on email or phone
+            # catches the loser here. Same TOCTOU recovery shape as the
+            # Google-login race below.
+            await self._session.rollback()
+            if await self._users.get_by_email(email) is not None:
+                raise EmailAlreadyRegisteredError(email) from None
+            raise PhoneAlreadyRegisteredError(phone) from None
 
         await self._otp.issue(
-            OtpPurpose.EMAIL_VERIFICATION, email, user_id=user.user_id
+            OtpPurpose.EMAIL_VERIFICATION, email, user_id=user.user_id, phone=phone
         )
         await self._session.commit()
         return user
@@ -59,7 +75,10 @@ class AuthService:
             return
         try:
             await self._otp.issue(
-                OtpPurpose.EMAIL_VERIFICATION, email, user_id=user.user_id
+                OtpPurpose.EMAIL_VERIFICATION,
+                email,
+                user_id=user.user_id,
+                phone=user.phone,
             )
         except OtpCooldownError:
             return
@@ -146,14 +165,28 @@ class AuthService:
         )
 
     async def update_profile(self, user: User, fields: dict) -> User:
-        """Only the fields listed here can be changed through the profile endpoint."""
-        for key in ("full_name",):
+        """Only the fields listed here can be changed through the profile
+        endpoint (and the notification-prefs endpoint, which reuses this with
+        its own, narrower field dict)."""
+        for key in ("full_name", "phone", "notify_email", "notify_whatsapp"):
             if key in fields:
                 value = fields[key]
-                if key == "full_name" and value is not None:
+                if key in ("full_name", "phone") and value is not None:
                     value = value.strip() or None
                 setattr(user, key, value)
-        await self._session.commit()
+
+        if user.phone is not None:
+            existing = await self._users.get_by_phone(user.phone)
+            if existing is not None and existing.user_id != user.user_id:
+                raise PhoneAlreadyRegisteredError(user.phone)
+
+        try:
+            await self._session.commit()
+        except IntegrityError:
+            # Same TOCTOU shape as register() - another request can claim
+            # this phone number between the check above and this commit.
+            await self._session.rollback()
+            raise PhoneAlreadyRegisteredError(user.phone) from None
         return user
 
     async def search_users(self, query: str, limit: int) -> list[User]:
@@ -174,7 +207,9 @@ class AuthService:
         if user is None:
             # Don't reveal whether the email exists - still returns 202-style success upstream.
             return
-        await self._otp.issue(OtpPurpose.PASSWORD_RESET, email, user_id=user.user_id)
+        await self._otp.issue(
+            OtpPurpose.PASSWORD_RESET, email, user_id=user.user_id, phone=user.phone
+        )
         await self._session.commit()
 
     async def reset_password(self, email: str, code: str, new_password: str) -> None:

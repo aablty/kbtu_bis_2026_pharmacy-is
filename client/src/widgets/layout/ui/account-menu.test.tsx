@@ -11,8 +11,11 @@ const baseUser: UserProfile = {
   user_id: 1,
   email: "ada@example.com",
   full_name: "Ada Lovelace",
+  phone: null,
   role: "customer",
   is_active: true,
+  notify_email: true,
+  notify_whatsapp: false,
 };
 
 function renderMenu(user: UserProfile) {

@@ -12,6 +12,7 @@ from src.core.exceptions import (
     OtpExpiredError,
     OtpInvalidError,
     OtpLockedError,
+    PhoneAlreadyRegisteredError,
     UserNotFoundError,
 )
 from src.core.rate_limit import check_rate_limit, record_attempt
@@ -84,11 +85,15 @@ async def register(
 ) -> RegisterResponse:
     try:
         user = await auth_service.register(
-            payload.email, payload.password, payload.full_name
+            payload.email, payload.password, payload.full_name, payload.phone
         )
     except EmailAlreadyRegisteredError:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Email already registered"
+        ) from None
+    except PhoneAlreadyRegisteredError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Phone number already registered"
         ) from None
     return RegisterResponse(user_id=user.user_id, email=user.email)
 

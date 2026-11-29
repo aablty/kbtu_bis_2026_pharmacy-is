@@ -19,7 +19,7 @@ export function SignUpForm() {
   const schema = useMemo(() => signUpSchema(t), [t]);
   const form = useForm<SignUpValues>({
     resolver: zodResolver(schema),
-    defaultValues: { fullName: "", email: "", password: "" },
+    defaultValues: { fullName: "", email: "", password: "", phone: "" },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -30,6 +30,7 @@ export function SignUpForm() {
         email: values.email,
         password: values.password,
         full_name: values.fullName,
+        phone: values.phone || undefined,
       });
       navigate(`/verify-email?email=${encodeURIComponent(values.email)}`, {
         replace: true,
@@ -68,6 +69,18 @@ export function SignUpForm() {
             {...form.register("email")}
           />
           <FieldError id="sign-up-email-error" errors={[errors.email]} />
+        </Field>
+        <Field data-invalid={!!errors.phone}>
+          <FieldLabel htmlFor="sign-up-phone">{t("auth.phone")}</FieldLabel>
+          <Input
+            id="sign-up-phone"
+            type="tel"
+            autoComplete="tel"
+            aria-invalid={!!errors.phone}
+            aria-describedby={errors.phone ? "sign-up-phone-error" : undefined}
+            {...form.register("phone")}
+          />
+          <FieldError id="sign-up-phone-error" errors={[errors.phone]} />
         </Field>
         <Field data-invalid={!!errors.password}>
           <FieldLabel htmlFor="sign-up-password">

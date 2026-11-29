@@ -7,7 +7,12 @@ import type {
 import { apiClient } from "./client";
 
 export const authEndpoints = {
-  register: (body: { email: string; password: string; full_name: string }) =>
+  register: (body: {
+    email: string;
+    password: string;
+    full_name: string;
+    phone?: string;
+  }) =>
     apiClient
       .post<RegisterResponse>("/auth/register", body)
       .then((r) => r.data),

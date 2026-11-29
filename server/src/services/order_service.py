@@ -293,7 +293,10 @@ class OrderService:
 
             if new_status == OrderStatus.READY:
                 await self._otp.issue(
-                    OtpPurpose.ORDER_PICKUP, customer.email, order_id=order.order_id
+                    OtpPurpose.ORDER_PICKUP,
+                    customer.email,
+                    order_id=order.order_id,
+                    phone=customer.phone,
                 )
             else:
                 if pickup_code is None:

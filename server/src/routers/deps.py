@@ -10,6 +10,7 @@ from src.core.database import get_db
 from src.core.email import EmailSender, get_email_sender
 from src.core.file_storage import FileStorage, get_file_storage
 from src.core.security import TokenType, decode_token
+from src.core.whatsapp import WhatsappSender, get_whatsapp_sender
 from src.models.enums import UserRole
 from src.models.user import User
 from src.repositories.user_repository import UserRepository
@@ -38,9 +39,11 @@ DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
 def get_otp_service(
-    session: DbSession, email_sender: Annotated[EmailSender, Depends(get_email_sender)]
+    session: DbSession,
+    email_sender: Annotated[EmailSender, Depends(get_email_sender)],
+    whatsapp_sender: Annotated[WhatsappSender, Depends(get_whatsapp_sender)],
 ) -> OtpService:
-    return OtpService(session, email_sender)
+    return OtpService(session, email_sender, whatsapp_sender)
 
 
 def get_auth_service(
@@ -69,8 +72,11 @@ def get_medicine_service(session: DbSession) -> MedicineService:
     return MedicineService(session)
 
 
-def get_notification_service(session: DbSession) -> NotificationService:
-    return NotificationService(session)
+def get_notification_service(
+    session: DbSession,
+    whatsapp_sender: Annotated[WhatsappSender, Depends(get_whatsapp_sender)],
+) -> NotificationService:
+    return NotificationService(session, whatsapp_sender)
 
 
 def get_order_service(

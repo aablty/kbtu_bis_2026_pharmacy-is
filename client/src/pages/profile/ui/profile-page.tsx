@@ -3,6 +3,7 @@ import { useSessionStore } from "@/shared/auth";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { AppShell } from "@/widgets/layout";
+import { NotificationsSection } from "./notifications-section";
 import { PasswordForm } from "./password-form";
 import { PersonalForm } from "./personal-form";
 import { SummarySection } from "./summary-section";
@@ -54,6 +55,16 @@ export function ProfilePage() {
             <PasswordForm />
           </section>
         </div>
+
+        <section
+          aria-labelledby="profile-notifications"
+          className="flex flex-col gap-4 border-t pt-6"
+        >
+          <h2 id="profile-notifications" className="text-sm font-semibold">
+            {t("profile.notifications.title")}
+          </h2>
+          <NotificationsSection />
+        </section>
       </div>
     </AppShell>
   );

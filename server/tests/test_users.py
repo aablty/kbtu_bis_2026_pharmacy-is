@@ -94,6 +94,37 @@ async def test_update_profile_blank_name_clears_it(
     assert resp.json()["full_name"] is None
 
 
+async def test_update_notification_prefs(
+    client: AsyncClient, make_user_with_token: MakeUserWithToken
+) -> None:
+    _, token = await make_user_with_token(UserRole.CUSTOMER)
+    headers = auth_headers(token)
+
+    resp = await client.get("/users/me", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["notify_email"] is True
+    assert resp.json()["notify_whatsapp"] is False
+
+    resp = await client.patch(
+        "/users/me/notification-prefs",
+        json={"notify_whatsapp": True, "notify_email": False},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["notify_whatsapp"] is True
+    assert body["notify_email"] is False
+
+    # Partial update only touches the field given.
+    resp = await client.patch(
+        "/users/me/notification-prefs", json={"notify_email": True}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["notify_email"] is True
+    assert body["notify_whatsapp"] is True
+
+
 async def test_change_password_checks_current_then_works_for_login(
     client: AsyncClient, make_user_with_token: MakeUserWithToken
 ) -> None:

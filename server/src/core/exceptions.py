@@ -6,6 +6,10 @@ class EmailAlreadyRegisteredError(DomainError):
     pass
 
 
+class PhoneAlreadyRegisteredError(DomainError):
+    pass
+
+
 class InvalidCredentialsError(DomainError):
     pass
 

@@ -100,6 +100,33 @@ async def test_duplicate_registration_rejected(
     assert resp.status_code == 409
 
 
+async def test_duplicate_phone_registration_rejected(
+    client: AsyncClient, email_sender: RecordingEmailSender
+) -> None:
+    phone = f"+1{uuid.uuid4().int % 10**10:010d}"
+    resp = await client.post(
+        "/auth/register",
+        json={
+            "email": unique_email(),
+            "password": "correct-horse-1",
+            "full_name": "Test User",
+            "phone": phone,
+        },
+    )
+    assert resp.status_code == 201, resp.text
+
+    resp = await client.post(
+        "/auth/register",
+        json={
+            "email": unique_email(),
+            "password": "another-pass-1",
+            "full_name": "Other User",
+            "phone": phone,
+        },
+    )
+    assert resp.status_code == 409, resp.text
+
+
 async def test_register_rejects_whitespace_only_full_name(
     client: AsyncClient,
 ) -> None:

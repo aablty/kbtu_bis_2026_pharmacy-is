@@ -104,7 +104,8 @@
       "passwordMin": "Password must be at least 8 characters",
       "required": "This field is required",
       "code": "Enter the 6-digit code",
-      "fullNameMax": "Full name must be at most 120 characters"
+      "fullNameMax": "Full name must be at most 120 characters",
+      "phone": "Enter a valid phone number"
     },
     "errors": {
       "invalidCredentials": "Invalid email or password",
@@ -119,6 +120,7 @@
     },
     "togglePassword": "Toggle password visibility",
     "fullName": "Full name",
+    "phone": "Phone number",
     "backHome": "Back to home"
   },
   "locale": {
@@ -575,7 +577,15 @@
       "generic": "Something went wrong. Please try again."
     },
     "emailHint": "Your sign-in email. Contact support to change it.",
-    "passwordHint": "At least 8 characters."
+    "passwordHint": "At least 8 characters.",
+    "notifications": {
+      "title": "Notifications",
+      "email": "Email notifications",
+      "emailHint": "Receive order and prescription updates by email.",
+      "whatsapp": "WhatsApp notifications",
+      "whatsappHint": "Receive order and prescription updates on WhatsApp.",
+      "whatsappNeedsPhone": "Add a phone number first to enable WhatsApp notifications."
+    }
   },
   "list": {
     "searchOrders": "Order or customer ID",

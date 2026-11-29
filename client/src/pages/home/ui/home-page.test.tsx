@@ -41,8 +41,11 @@ describe("HomePage", () => {
       user_id: 1,
       email: "a@example.com",
       full_name: "A Test",
+      phone: null,
       role: "customer",
       is_active: true,
+      notify_email: true,
+      notify_whatsapp: false,
     });
 
     renderHome();

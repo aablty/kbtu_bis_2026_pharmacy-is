@@ -12,6 +12,7 @@ from src.core.exceptions import (
     OtpLockedError,
 )
 from src.core.security import generate_otp_code, hash_otp_code, verify_otp_code
+from src.core.whatsapp import WhatsappSender
 from src.models.enums import OtpPurpose
 from src.models.otp import OtpCode
 from src.repositories.otp_repository import OtpRepository
@@ -30,10 +31,16 @@ class OtpService:
     """Issues and verifies one-time codes. One mechanism, reused by every purpose
     (email verification, password reset, and - once ORDERS exists - order pickup)."""
 
-    def __init__(self, session: AsyncSession, email_sender: EmailSender) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        email_sender: EmailSender,
+        whatsapp_sender: WhatsappSender,
+    ) -> None:
         self._session = session
         self._repo = OtpRepository(session)
         self._email_sender = email_sender
+        self._whatsapp_sender = whatsapp_sender
 
     async def issue(
         self,
@@ -42,6 +49,7 @@ class OtpService:
         *,
         user_id: int | None = None,
         order_id: int | None = None,
+        phone: str | None = None,
     ) -> OtpCode:
         existing = await self._repo.get_latest_active(
             purpose, destination, order_id=order_id
@@ -78,6 +86,20 @@ class OtpService:
             # not roll back registration or password reset. The user can request
             # a new code once the cooldown passes.
             logger.exception("OTP email delivery failed (purpose=%s)", purpose.value)
+
+        if phone:
+            try:
+                await self._whatsapp_sender.send(
+                    phone,
+                    f"Your verification code is {code}. It expires in "
+                    f"{settings.otp_ttl_minutes} minutes.",
+                )
+            except Exception:
+                # Same posture as the email send above - a WhatsApp outage
+                # must never break registration/login.
+                logger.exception(
+                    "OTP WhatsApp delivery failed (purpose=%s)", purpose.value
+                )
         return otp
 
     async def verify(

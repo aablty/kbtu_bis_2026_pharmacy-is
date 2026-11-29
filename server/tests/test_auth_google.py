@@ -10,6 +10,7 @@ from src.core.database import engine
 from src.core.exceptions import GoogleTokenInvalidError
 from src.core.google_oauth import GoogleIdentity
 from src.core.security import decode_token
+from src.core.whatsapp import NoopWhatsappSender
 from src.core.windows_event_loop import use_selector_event_loop_on_windows
 from src.models.enums import UserRole
 from src.models.user import User
@@ -212,7 +213,10 @@ async def test_concurrent_new_google_login_returns_winner_not_500(
         try:
             async with session_factory() as session_one:
                 service = AuthService(
-                    session_one, OtpService(session_one, RecordingEmailSender())
+                    session_one,
+                    OtpService(
+                        session_one, RecordingEmailSender(), NoopWhatsappSender()
+                    ),
                 )
                 real_get_by_google_id = service._users.get_by_google_id
                 real_get_by_email = service._users.get_by_email

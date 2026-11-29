@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     resend_from_email: str | None = None
     resend_from_name: str = "PillPoint"
 
+    waha_url: str | None = None
+    waha_api_key: str | None = None
+    waha_session: str = "default"
+
 
 @lru_cache
 def get_settings() -> Settings:

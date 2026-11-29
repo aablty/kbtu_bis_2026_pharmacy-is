@@ -1,8 +1,10 @@
+import logging
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.exceptions import NotificationNotFoundError
+from src.core.whatsapp import WhatsappSender
 from src.models.enums import NotificationType, UserRole
 from src.models.medicine import Medicine
 from src.models.notification import Notification
@@ -11,19 +13,32 @@ from src.repositories.batch_repository import BatchRepository
 from src.repositories.notification_repository import NotificationRepository
 from src.repositories.user_repository import UserRepository
 
+logger = logging.getLogger("pharmacy.notifications")
+
 _STAFF_ROLES = (UserRole.ADMIN, UserRole.PHARMACIST)
 
 
 class NotificationService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, whatsapp_sender: WhatsappSender) -> None:
         self._session = session
         self._notifications = NotificationRepository(session)
         self._users = UserRepository(session)
         self._batches = BatchRepository(session)
+        self._whatsapp_sender = whatsapp_sender
         # Cached for this instance's lifetime - one per request via DI, so
         # this avoids re-querying staff once per low-stock item in a
         # multi-item order/sale instead of once per request.
         self._staff_cache: list[User] | None = None
+
+    async def _notify_whatsapp(self, user: User, message: str) -> None:
+        """Additive to the in-app Notification row above - never raises, so a
+        WhatsApp outage never blocks the (unconditional) in-app notification."""
+        if not (user.notify_whatsapp and user.phone):
+            return
+        try:
+            await self._whatsapp_sender.send(user.phone, message)
+        except Exception:
+            logger.exception("WhatsApp notify failed for user_id=%s", user.user_id)
 
     async def _staff(self) -> list[User]:
         if self._staff_cache is None:
@@ -103,6 +118,7 @@ class NotificationService:
                     "threshold": medicine.reorder_threshold,
                 },
             )
+            await self._notify_whatsapp(user, message)
 
     async def notify_staff_batches_expiring_soon(
         self, batches_within_days: int = 30
@@ -149,6 +165,7 @@ class NotificationService:
                         "quantity_remaining": batch.quantity_remaining,
                     },
                 )
+                await self._notify_whatsapp(user, message)
 
     async def get(self, notification_id: int) -> Notification:
         notification = await self._notifications.get_by_id(notification_id)

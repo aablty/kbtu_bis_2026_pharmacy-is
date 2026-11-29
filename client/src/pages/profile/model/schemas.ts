@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { z } from "zod";
+import { phoneField } from "@/shared/lib/validation";
 
 export const personalSchema = (t: TFunction) =>
   z.object({
@@ -7,6 +8,7 @@ export const personalSchema = (t: TFunction) =>
       .string()
       .trim()
       .max(120, { error: t("profile.validation.nameMax") }),
+    phone: phoneField(t),
   });
 
 export type PersonalValues = z.infer<ReturnType<typeof personalSchema>>;

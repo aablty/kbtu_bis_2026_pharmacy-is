@@ -24,7 +24,10 @@ export function PersonalForm() {
   const schema = useMemo(() => personalSchema(t), [t]);
   const form = useForm<PersonalValues>({
     resolver: zodResolver(schema),
-    defaultValues: { fullName: user?.full_name ?? "" },
+    defaultValues: {
+      fullName: user?.full_name ?? "",
+      phone: user?.phone ?? "",
+    },
   });
   const { errors, isSubmitting, isDirty } = form.formState;
 
@@ -34,10 +37,14 @@ export function PersonalForm() {
     try {
       const updated = await userEndpoints.update({
         full_name: values.fullName || null,
+        phone: values.phone || null,
       });
       useSessionStore.getState().setUser(updated);
       // Reset the baseline so the button goes back to disabled after saving.
-      form.reset({ fullName: updated.full_name ?? "" });
+      form.reset({
+        fullName: updated.full_name ?? "",
+        phone: updated.phone ?? "",
+      });
       setSaved(true);
     } catch {
       setServerError(t("profile.errors.generic"));
@@ -73,6 +80,18 @@ export function PersonalForm() {
             {...form.register("fullName")}
           />
           <FieldError errors={[errors.fullName]} />
+        </Field>
+        <Field data-invalid={!!errors.phone}>
+          <FieldLabel htmlFor="profile-phone">{t("auth.phone")}</FieldLabel>
+          <Input
+            id="profile-phone"
+            type="tel"
+            autoComplete="tel"
+            aria-invalid={!!errors.phone}
+            aria-describedby={errors.phone ? "profile-phone-error" : undefined}
+            {...form.register("phone")}
+          />
+          <FieldError id="profile-phone-error" errors={[errors.phone]} />
         </Field>
         {serverError ? <FormErrorAlert>{serverError}</FormErrorAlert> : null}
         {saved ? (

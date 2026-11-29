@@ -26,3 +26,11 @@ export const fullNameField = (t: TFunction) =>
 
 export const codeField = (t: TFunction) =>
   z.string().length(6, { error: t("auth.validation.code") });
+
+export const phoneField = (t: TFunction) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\+?[0-9\s().-]{7,20}$/.test(v), {
+      error: t("auth.validation.phone"),
+    });

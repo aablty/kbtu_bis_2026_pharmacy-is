@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.core.database import engine
 from src.core.exceptions import StockVersionConflictError
 from src.core.security import hash_password
+from src.core.whatsapp import NoopWhatsappSender
 from src.core.windows_event_loop import use_selector_event_loop_on_windows
 from src.models.category import Category
 from src.models.enums import UserRole
@@ -93,7 +94,9 @@ async def test_process_pos_sale_raises_conflict_on_concurrent_write() -> None:
                 batch_id = batch.batch_id
 
             async with session_factory() as session_one:
-                service = SaleService(session_one, NotificationService(session_one))
+                service = SaleService(
+                    session_one, NotificationService(session_one, NoopWhatsappSender())
+                )
                 # Primes session_one's identity map - deduct_fefo_optimistic's
                 # own internal list_fefo_candidates() will return this same
                 # cached batch object instead of a fresh row.

@@ -17,6 +17,7 @@ class RegisterRequest(_NormalizesEmail):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=1, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
 
     @field_validator("full_name", mode="before")
     @classmethod
@@ -74,12 +75,21 @@ class UserProfile(BaseModel):
     full_name: str | None
     role: UserRole
     is_active: bool
+    phone: str | None
+    notify_email: bool
+    notify_whatsapp: bool
 
     model_config = {"from_attributes": True}
 
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
+
+
+class NotificationPrefsUpdate(BaseModel):
+    notify_email: bool | None = None
+    notify_whatsapp: bool | None = None
 
 
 class PasswordChangeRequest(BaseModel):

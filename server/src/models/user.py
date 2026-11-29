@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, String, func
+from sqlalchemy import Boolean, DateTime, Enum, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
@@ -24,6 +24,15 @@ class User(Base):
     # user signs in with Google (either a brand-new account or linked to an
     # existing email/password one).
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
+    # Nullable/unique - only set once a user opts into WhatsApp (via WAHA)
+    # for OTPs/notifications; most accounts never set it.
+    phone: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
+    notify_email: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
+    notify_whatsapp: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     role: Mapped[UserRole] = mapped_column(
         Enum(
             UserRole, name="user_role", values_callable=lambda e: [m.value for m in e]

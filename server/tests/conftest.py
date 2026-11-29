@@ -15,6 +15,7 @@ use_selector_event_loop_on_windows()
 from src.core.database import engine, get_db
 from src.core.email import EmailSender, get_email_sender
 from src.core.security import create_access_token, hash_password
+from src.core.whatsapp import WhatsappSender
 from src.main import app
 from src.models.enums import UserRole
 from src.models.user import User
@@ -59,6 +60,14 @@ async def db_session() -> AsyncGenerator[AsyncSession]:
 @pytest.fixture
 def email_sender() -> RecordingEmailSender:
     return RecordingEmailSender()
+
+
+class RecordingWhatsappSender(WhatsappSender):
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str]] = []
+
+    async def send(self, to: str, text: str) -> None:
+        self.sent.append((to, text))
 
 
 UserWithToken = tuple[User, str]

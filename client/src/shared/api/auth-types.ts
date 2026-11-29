@@ -10,8 +10,11 @@ export interface UserProfile {
   user_id: number;
   email: string;
   full_name: string | null;
+  phone: string | null;
   role: UserRole;
   is_active: boolean;
+  notify_email: boolean;
+  notify_whatsapp: boolean;
 }
 
 export interface RegisterResponse {

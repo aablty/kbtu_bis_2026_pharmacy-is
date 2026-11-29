@@ -5,6 +5,7 @@ import {
   emailField,
   fullNameField,
   passwordField,
+  phoneField,
 } from "@/shared/lib/validation";
 
 export const signUpSchema = (t: TFunction) =>
@@ -12,6 +13,7 @@ export const signUpSchema = (t: TFunction) =>
     fullName: fullNameField(t),
     email: emailField(t),
     password: passwordField(t),
+    phone: phoneField(t),
   });
 
 export const verifyEmailSchema = (t: TFunction) =>
