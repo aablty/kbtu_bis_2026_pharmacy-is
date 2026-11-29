@@ -13,6 +13,13 @@ export const staffEndpoints = {
           pickup_code: pickupCode ?? null,
         })
         .then((r) => r.data),
+    exportCsv: (from: string, to: string) =>
+      apiClient
+        .get<Blob>("/orders/export", {
+          params: { from, to },
+          responseType: "blob",
+        })
+        .then((r) => r.data),
   },
   sales: {
     list: () => apiClient.get<Sale[]>("/sales").then((r) => r.data),

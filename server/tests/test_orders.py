@@ -1,4 +1,7 @@
+import csv
+import io
 import uuid
+from datetime import UTC, datetime
 
 from httpx import AsyncClient
 
@@ -809,3 +812,52 @@ async def test_order_history_and_status_notification_reach_the_customer(
     assert {n["type"] for n in related} == {"order_status"}
     assert {n["message_key"] for n in related} == {"order_status"}
     assert len(related) == 2
+
+
+async def test_export_orders_returns_csv_with_header_and_data_row(
+    client: AsyncClient, make_user_with_token: MakeUserWithToken
+) -> None:
+    _, admin_token = await make_user_with_token(UserRole.ADMIN)
+    _, customer_token = await make_user_with_token(UserRole.CUSTOMER)
+    medicine_id = await _setup_medicine(client, auth_headers(admin_token))
+
+    resp = await client.post(
+        "/orders",
+        json=_order_payload(medicine_id),
+        headers=auth_headers(customer_token),
+    )
+    assert resp.status_code == 201, resp.text
+    order_id = resp.json()["order_id"]
+
+    today = datetime.now(UTC).date().isoformat()
+    resp = await client.get(
+        "/orders/export",
+        params={"from": today, "to": today},
+        headers=auth_headers(admin_token),
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"].startswith("text/csv")
+
+    rows = list(csv.reader(io.StringIO(resp.text)))
+    assert rows[0] == [
+        "order_id",
+        "customer_id",
+        "status",
+        "fulfillment_type",
+        "total_amount",
+        "created_at",
+    ]
+    assert any(row[0] == str(order_id) for row in rows[1:])
+
+
+async def test_export_orders_rejects_customer(
+    client: AsyncClient, make_user_with_token: MakeUserWithToken
+) -> None:
+    _, customer_token = await make_user_with_token(UserRole.CUSTOMER)
+    today = datetime.now(UTC).date().isoformat()
+    resp = await client.get(
+        "/orders/export",
+        params={"from": today, "to": today},
+        headers=auth_headers(customer_token),
+    )
+    assert resp.status_code == 403

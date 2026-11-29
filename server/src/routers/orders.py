@@ -1,6 +1,9 @@
+import io
+from datetime import UTC, date, datetime, time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
 
 from src.core.exceptions import (
     IdempotencyKeyConflictError,
@@ -186,6 +189,26 @@ async def list_orders(
         )
         for order in orders
     ]
+
+
+@router.get(
+    "/export",
+    dependencies=[Depends(require_role(*_STAFF_ROLES))],
+)
+async def export_orders(
+    service: OrderServiceDep,
+    date_from: Annotated[date, Query(alias="from")],
+    date_to: Annotated[date, Query(alias="to")],
+) -> StreamingResponse:
+    start = datetime.combine(date_from, time.min, tzinfo=UTC)
+    end = datetime.combine(date_to, time.max, tzinfo=UTC)
+    csv_text = await service.export_csv(start, end)
+
+    return StreamingResponse(
+        io.StringIO(csv_text),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=orders.csv"},
+    )
 
 
 @router.get("/{order_id}", response_model=OrderResponse)

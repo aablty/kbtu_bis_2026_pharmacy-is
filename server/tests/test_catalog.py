@@ -1,3 +1,5 @@
+import csv
+import io
 from unittest.mock import AsyncMock
 
 from httpx import AsyncClient
@@ -531,3 +533,85 @@ async def test_medicine_card_shows_nearest_batch_expiry_not_static_field(
 
     resp = await client.get("/medicines", params={"q": "Batchy"})
     assert resp.json()["items"][0]["expiry_date"] == "2026-12-01"
+
+
+async def test_export_medicines_returns_csv_with_header_and_data_row(
+    client: AsyncClient, make_user_with_token: MakeUserWithToken
+) -> None:
+    _, admin_token = await make_user_with_token(UserRole.ADMIN)
+    headers = auth_headers(admin_token)
+
+    supplier_id = await _create_supplier(client, headers)
+    category = await _create_category(client, headers, "Export Category")
+
+    resp = await client.post(
+        "/medicines",
+        json={
+            "name": "Exportizol 100mg",
+            "manufacturer": "Acme Pharma",
+            "price": "9.99",
+            "category_id": category["category_id"],
+            "supplier_id": supplier_id,
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    medicine_id = resp.json()["medicine_id"]
+
+    resp = await client.get(
+        "/medicines/export", params={"q": "Exportizol"}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"].startswith("text/csv")
+
+    rows = list(csv.reader(io.StringIO(resp.text)))
+    assert rows[0] == [
+        "medicine_id",
+        "name",
+        "manufacturer",
+        "price",
+        "requires_prescription",
+        "stock_quantity",
+        "category_id",
+        "supplier_id",
+    ]
+    assert any(row[0] == str(medicine_id) for row in rows[1:])
+
+
+async def test_export_medicines_escapes_formula_like_name(
+    client: AsyncClient, make_user_with_token: MakeUserWithToken
+) -> None:
+    _, admin_token = await make_user_with_token(UserRole.ADMIN)
+    headers = auth_headers(admin_token)
+
+    supplier_id = await _create_supplier(client, headers)
+    category = await _create_category(client, headers, "Formula Category")
+
+    resp = await client.post(
+        "/medicines",
+        json={
+            "name": "=1+1",
+            "manufacturer": "Acme Pharma",
+            "price": "9.99",
+            "category_id": category["category_id"],
+            "supplier_id": supplier_id,
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    medicine_id = resp.json()["medicine_id"]
+
+    resp = await client.get("/medicines/export", params={"q": "=1+1"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+
+    rows = list(csv.reader(io.StringIO(resp.text)))
+    row = next(row for row in rows[1:] if row[0] == str(medicine_id))
+    assert row[1] == "'=1+1"
+
+
+async def test_export_medicines_rejects_customer(
+    client: AsyncClient, make_user_with_token: MakeUserWithToken
+) -> None:
+    _, customer_token = await make_user_with_token(UserRole.CUSTOMER)
+    resp = await client.get("/medicines/export", headers=auth_headers(customer_token))
+    assert resp.status_code == 403

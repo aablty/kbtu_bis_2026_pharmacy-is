@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import cast, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import String
@@ -65,6 +67,20 @@ class OrderRepository:
     async def list_all(self) -> list[Order]:
         result = await self._session.execute(
             select(Order).order_by(Order.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def list_by_date_range(
+        self, start: datetime, end: datetime, limit: int = 50_000
+    ) -> list[Order]:
+        # shortcut: a hard cap instead of true pagination/streaming - a
+        # student-project exam app, not a production system; revisit with
+        # chunked streaming if exports ever need to exceed this.
+        result = await self._session.execute(
+            select(Order)
+            .where(Order.created_at >= start, Order.created_at <= end)
+            .order_by(Order.created_at.desc())
+            .limit(limit)
         )
         return list(result.scalars().all())
 

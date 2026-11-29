@@ -32,6 +32,14 @@ export const adminEndpoints = {
     update: (id: number, body: MedicineInput) =>
       apiClient.put<Medicine>(`/medicines/${id}`, body).then((r) => r.data),
     remove: (id: number) => apiClient.delete(`/medicines/${id}`),
+    exportCsv: (params: {
+      q?: string;
+      category_id?: number;
+      requires_prescription?: boolean;
+    }) =>
+      apiClient
+        .get<Blob>("/medicines/export", { params, responseType: "blob" })
+        .then((r) => r.data),
   },
   // Create is admin/pharmacist on the server.
   batches: {

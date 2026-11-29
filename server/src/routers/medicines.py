@@ -1,8 +1,10 @@
+import io
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
 
 from src.core.cursor import decode_cursor, encode_cursor
 from src.core.exceptions import (
@@ -103,6 +105,42 @@ async def search_medicines(
             if has_more
             else None
         ),
+    )
+
+
+@router.get(
+    "/export",
+    dependencies=[Depends(require_role(UserRole.ADMIN, UserRole.PHARMACIST))],
+)
+async def export_medicines(
+    service: MedicineServiceDep,
+    q: Annotated[
+        str | None, Query(description="Match against name or manufacturer")
+    ] = None,
+    category_id: Annotated[
+        int | None, Query(description="Matches this category and its subcategories")
+    ] = None,
+    requires_prescription: bool | None = None,
+    in_stock: bool = False,
+    min_price: Annotated[Decimal | None, Query(ge=0)] = None,
+    max_price: Annotated[Decimal | None, Query(ge=0)] = None,
+) -> StreamingResponse:
+    try:
+        csv_text = await service.export_csv(
+            q=q,
+            category_id=category_id,
+            requires_prescription=requires_prescription,
+            in_stock=in_stock,
+            min_price=min_price,
+            max_price=max_price,
+        )
+    except CategoryNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Category not found") from None
+
+    return StreamingResponse(
+        io.StringIO(csv_text),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=medicines.csv"},
     )
 
 

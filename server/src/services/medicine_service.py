@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.csv_export import build_csv, csv_safe
 from src.core.exceptions import (
     CategoryNotFoundError,
     CategoryNotLeafError,
@@ -13,6 +14,11 @@ from src.repositories.category_repository import CategoryRepository
 from src.repositories.medicine_repository import MedicineRepository
 from src.repositories.supplier_repository import SupplierRepository
 from src.schemas.catalog import MedicineCreate, MedicineUpdate
+
+# shortcut: a high but finite cap on a single export, not true pagination -
+# a student-project exam app, not a production system; a documented cap is
+# enough here, matching the one OrderService.export_csv uses.
+EXPORT_ROW_CAP = 1_000_000
 
 
 class MedicineService:
@@ -83,6 +89,54 @@ class MedicineService:
         )  # one extra row tells us whether a next page exists
         total = await self._repo.count(**filters)
         return rows[:limit], total, len(rows) > limit
+
+    async def export_csv(
+        self,
+        *,
+        q: str | None,
+        category_id: int | None,
+        requires_prescription: bool | None,
+        in_stock: bool = False,
+        min_price: Decimal | None = None,
+        max_price: Decimal | None = None,
+    ) -> str:
+        items, _total, _has_more = await self.search(
+            q=q,
+            category_id=category_id,
+            requires_prescription=requires_prescription,
+            in_stock=in_stock,
+            min_price=min_price,
+            max_price=max_price,
+            limit=EXPORT_ROW_CAP,
+            offset=0,
+            sort="name",
+        )
+        rows = [
+            [
+                m.medicine_id,
+                csv_safe(m.name),
+                csv_safe(m.manufacturer or ""),
+                m.price,
+                m.requires_prescription,
+                m.stock_quantity,
+                m.category_id,
+                m.supplier_id,
+            ]
+            for m in items
+        ]
+        return build_csv(
+            [
+                "medicine_id",
+                "name",
+                "manufacturer",
+                "price",
+                "requires_prescription",
+                "stock_quantity",
+                "category_id",
+                "supplier_id",
+            ],
+            rows,
+        )
 
     async def update(self, medicine_id: int, data: MedicineUpdate) -> Medicine:
         medicine = await self.get(medicine_id)

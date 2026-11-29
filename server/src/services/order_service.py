@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.csv_export import build_csv
 from src.core.exceptions import (
     IdempotencyKeyConflictError,
     InvalidOrderStatusTransitionError,
@@ -212,6 +213,34 @@ class OrderService:
         self, query: str, limit: int, customer_id: int | None = None
     ) -> list[Order]:
         return await self._orders.search_by_id(query, limit, customer_id)
+
+    async def list_by_date_range(self, start: datetime, end: datetime) -> list[Order]:
+        return await self._orders.list_by_date_range(start, end)
+
+    async def export_csv(self, start: datetime, end: datetime) -> str:
+        orders = await self.list_by_date_range(start, end)
+        rows = [
+            [
+                order.order_id,
+                order.customer_id,
+                order.status.value,
+                order.fulfillment_type.value,
+                order.total_amount,
+                order.created_at.isoformat(),
+            ]
+            for order in orders
+        ]
+        return build_csv(
+            [
+                "order_id",
+                "customer_id",
+                "status",
+                "fulfillment_type",
+                "total_amount",
+                "created_at",
+            ],
+            rows,
+        )
 
     async def get_items_for_orders(self, order_ids: list[int]) -> list[OrderItem]:
         return await self._orders.get_items_for_orders(order_ids)

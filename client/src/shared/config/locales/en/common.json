@@ -346,7 +346,10 @@
       "completingPickup": "Completing…",
       "viewDetails": "View order #{{id}} details",
       "customer": "Customer",
-      "customerId": "Customer #{{id}}"
+      "customerId": "Customer #{{id}}",
+      "exportCsv": "Export Orders to CSV",
+      "exportFrom": "From",
+      "exportTo": "To"
     },
     "prescriptions": {
       "filter": "Filter",
@@ -476,9 +479,11 @@
     "none": "—",
     "yes": "Yes",
     "no": "No",
+    "exportCsv": "Export to CSV",
     "errors": {
       "generic": "Could not save. Please check the fields and try again.",
-      "inUse": "This record is still in use and can't be deleted."
+      "inUse": "This record is still in use and can't be deleted.",
+      "exportFailed": "Could not export the file. Please try again."
     },
     "fields": {
       "name": "Name",

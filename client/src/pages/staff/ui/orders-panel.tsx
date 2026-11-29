@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, PackageIcon, XIcon } from "lucide-react";
+import { CheckIcon, DownloadIcon, PackageIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { formatPrice } from "@/features/browse-catalog";
 import { type Order, type OrderStatus, staffEndpoints } from "@/shared/api";
+import { downloadBlob } from "@/shared/lib/download-file";
 import { formatDateTime } from "@/shared/lib/format-date";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -14,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import { Field, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { ListEmpty } from "@/shared/ui/list-empty";
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
@@ -58,10 +61,21 @@ export function OrdersPanel() {
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [rxOnly, setRxOnly] = useState(false);
   const [detailId, setDetailId] = useState<number | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const [exportFrom, setExportFrom] = useState(monthAgo);
+  const [exportTo, setExportTo] = useState(today);
 
   const orders = useQuery({
     queryKey: ["staff-orders"],
     queryFn: staffEndpoints.orders.list,
+  });
+  const exportCsv = useMutation({
+    mutationFn: () => staffEndpoints.orders.exportCsv(exportFrom, exportTo),
+    onSuccess: (blob) => downloadBlob(blob, "orders.csv"),
+    onError: () => toast.error(t("staff.errors.generic")),
   });
   // Keep the open sheet in sync with the list after a status update instead
   // of holding its own stale copy of the order.
@@ -148,6 +162,40 @@ export function OrdersPanel() {
           {t(staffErrorKey(update.error))}
         </p>
       ) : null}
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+        <Field>
+          <FieldLabel htmlFor="orders-export-from">
+            {t("staff.orders.exportFrom")}
+          </FieldLabel>
+          <Input
+            id="orders-export-from"
+            type="date"
+            value={exportFrom}
+            onChange={(e) => setExportFrom(e.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="orders-export-to">
+            {t("staff.orders.exportTo")}
+          </FieldLabel>
+          <Input
+            id="orders-export-to"
+            type="date"
+            value={exportTo}
+            onChange={(e) => setExportTo(e.target.value)}
+          />
+        </Field>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!exportFrom || !exportTo || exportCsv.isPending}
+          onClick={() => exportCsv.mutate()}
+        >
+          <DownloadIcon />
+          {t("staff.orders.exportCsv")}
+        </Button>
+      </div>
 
       {orders.data && all.length > 0 ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   BarChart3Icon,
@@ -6,6 +6,7 @@ import {
   ChevronRightIcon,
   ClipboardCheckIcon,
   ClipboardListIcon,
+  DownloadIcon,
   FolderTreeIcon,
   MinusCircleIcon,
   PackageIcon,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   buildCategoryTree,
   type CategoryNode,
@@ -35,6 +37,7 @@ import {
   type SupplierInput,
 } from "@/shared/api";
 import type { DosageForm } from "@/shared/api/catalog-types";
+import { downloadBlob } from "@/shared/lib/download-file";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -426,6 +429,18 @@ function MedicinesTab() {
     queryFn: adminEndpoints.suppliers.list,
   });
 
+  const exportCsv = useMutation({
+    mutationFn: () =>
+      adminEndpoints.medicines.exportCsv({
+        q: query || undefined,
+        category_id: categoryFilter ? Number(categoryFilter) : undefined,
+        requires_prescription:
+          rxFilter === "all" ? undefined : rxFilter === "true",
+      }),
+    onSuccess: (blob) => downloadBlob(blob, "medicines.csv"),
+    onError: () => toast.error(t("admin.errors.exportFailed")),
+  });
+
   // Only leaf categories can hold medicines (the server rejects the others).
   const parents = new Set((categories.data ?? []).map((c) => c.parent_id));
   const leaves = (categories.data ?? []).filter(
@@ -746,6 +761,15 @@ function MedicinesTab() {
               {t("analytics.level.out")}
             </NativeSelectOption>
           </NativeSelect>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={exportCsv.isPending}
+            onClick={() => exportCsv.mutate()}
+          >
+            <DownloadIcon />
+            {t("admin.exportCsv")}
+          </Button>
         </div>
       }
       footer={
