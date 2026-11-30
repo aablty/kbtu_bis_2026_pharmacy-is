@@ -163,8 +163,8 @@ export function OrdersPanel() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-        <Field>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <Field className="sm:w-auto">
           <FieldLabel htmlFor="orders-export-from">
             {t("staff.orders.exportFrom")}
           </FieldLabel>
@@ -173,9 +173,10 @@ export function OrdersPanel() {
             type="date"
             value={exportFrom}
             onChange={(e) => setExportFrom(e.target.value)}
+            className="sm:w-40"
           />
         </Field>
-        <Field>
+        <Field className="sm:w-auto">
           <FieldLabel htmlFor="orders-export-to">
             {t("staff.orders.exportTo")}
           </FieldLabel>
@@ -184,6 +185,7 @@ export function OrdersPanel() {
             type="date"
             value={exportTo}
             onChange={(e) => setExportTo(e.target.value)}
+            className="sm:w-40"
           />
         </Field>
         <Button
@@ -191,6 +193,7 @@ export function OrdersPanel() {
           variant="outline"
           disabled={!exportFrom || !exportTo || exportCsv.isPending}
           onClick={() => exportCsv.mutate()}
+          className="w-full sm:w-auto"
         >
           <DownloadIcon />
           {t("staff.orders.exportCsv")}

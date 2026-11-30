@@ -44,15 +44,15 @@ export function TopBar({
           <AppLogo />
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">{children}</nav>
+        <nav className="hidden items-center gap-2 lg:flex">{children}</nav>
 
-        <div className="ml-auto hidden items-center gap-1 md:flex">
+        <div className="ml-auto hidden items-center gap-2 lg:flex">
           {search}
           {actions}
           {account ?? <LocaleToggle />}
         </div>
 
-        <div className="ml-auto flex items-center gap-1 md:hidden">
+        <div className="ml-auto flex items-center gap-1 lg:hidden">
           {mobileActions}
           <Sheet>
             <SheetTrigger asChild>

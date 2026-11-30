@@ -151,22 +151,23 @@ export function WastagePanel() {
         </ToggleGroup>
       </div>
 
-      <Input
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("admin.wastage.searchPlaceholder")}
-        aria-label={t("admin.wastage.searchPlaceholder")}
-        className="sm:max-w-xs"
-      />
-
       <Tabs defaultValue="summary">
-        <TabsList>
-          <TabsTrigger value="summary">
-            {t("admin.wastage.summaryTab")}
-          </TabsTrigger>
-          <TabsTrigger value="log">{t("admin.wastage.logTab")}</TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("admin.wastage.searchPlaceholder")}
+            aria-label={t("admin.wastage.searchPlaceholder")}
+            className="w-full sm:max-w-xs sm:flex-1"
+          />
+          <TabsList className="w-full sm:w-fit">
+            <TabsTrigger value="summary">
+              {t("admin.wastage.summaryTab")}
+            </TabsTrigger>
+            <TabsTrigger value="log">{t("admin.wastage.logTab")}</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="summary" className="mt-4 min-w-0">
           {wastage.isPending ? (

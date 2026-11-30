@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import {
   buildCategoryTree,
   type CategoryNode,
-  categoryLabel,
   dosageFormLabel,
   formatPrice,
 } from "@/features/browse-catalog";
@@ -270,7 +269,7 @@ function CategoryTree({
   renderActions: (node: Category) => ReactNode;
   onAddChild: (parentId: number) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
   // nodes is [] on first render while the query loads, so the lazy
   // useState initializer above can't see the real top-level ids. Seed them
@@ -327,8 +326,12 @@ function CategoryTree({
                   ) : (
                     <span className="size-7 shrink-0" />
                   )}
+                  {/* Edits only ever touch `name` (see CategoriesTab below) -
+                  show that same field here, not the locale-overridden
+                  `name_ru` label, so what the admin edits always matches
+                  what this tree displays. */}
                   <span className="min-w-0 truncate text-sm font-medium">
-                    {categoryLabel(node, i18n.language)}
+                    {node.name}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -696,14 +699,14 @@ function MedicinesTab() {
       remove={adminEndpoints.medicines.remove}
       queryKey={["admin-medicines"]}
       toolbar={
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+        <div className="flex w-full flex-col gap-3 sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setPage(0);
               setQuery(search.trim());
             }}
-            className="flex w-full gap-2 sm:w-auto"
+            className="flex w-full gap-2 sm:w-64 sm:min-w-48 sm:flex-1"
           >
             <Input
               type="search"
@@ -711,7 +714,7 @@ function MedicinesTab() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("catalog.search")}
               aria-label={t("catalog.search")}
-              className="w-full sm:w-64"
+              className="w-full"
             />
             <Button
               type="submit"
@@ -722,64 +725,70 @@ function MedicinesTab() {
               <SearchIcon />
             </Button>
           </form>
-          <NativeSelect
-            aria-label={t("admin.fields.category")}
-            value={categoryFilter}
-            onChange={(e) => {
-              setPage(0);
-              setCategoryFilter(e.target.value);
-            }}
-          >
-            <NativeSelectOption value="">
-              {t("catalog.allCategories")}
-            </NativeSelectOption>
-            {leaves.map((c) => (
-              <NativeSelectOption
-                key={c.category_id}
-                value={String(c.category_id)}
-              >
-                {c.name}
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <NativeSelect
+              aria-label={t("admin.fields.category")}
+              value={categoryFilter}
+              onChange={(e) => {
+                setPage(0);
+                setCategoryFilter(e.target.value);
+              }}
+              className="w-full sm:w-44"
+            >
+              <NativeSelectOption value="">
+                {t("catalog.allCategories")}
               </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            aria-label={t("medicine.prescription")}
-            value={rxFilter}
-            onChange={(e) => {
-              setPage(0);
-              setRxFilter(e.target.value as RxFilter);
-            }}
-          >
-            <NativeSelectOption value="all">
-              {t("staff.prescriptions.all")}
-            </NativeSelectOption>
-            <NativeSelectOption value="true">
-              {t("catalog.requiresPrescription")}
-            </NativeSelectOption>
-            <NativeSelectOption value="false">
-              {t("catalog.otcOnly")}
-            </NativeSelectOption>
-          </NativeSelect>
-          <NativeSelect
-            aria-label={t("admin.fields.stock_quantity")}
-            value={stockFilter}
-            onChange={(e) => setStockFilter(e.target.value as StockFilter)}
-          >
-            <NativeSelectOption value="all">
-              {t("staff.prescriptions.all")}
-            </NativeSelectOption>
-            <NativeSelectOption value="low">
-              {t("analytics.level.low")}
-            </NativeSelectOption>
-            <NativeSelectOption value="out">
-              {t("analytics.level.out")}
-            </NativeSelectOption>
-          </NativeSelect>
+              {leaves.map((c) => (
+                <NativeSelectOption
+                  key={c.category_id}
+                  value={String(c.category_id)}
+                >
+                  {c.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label={t("medicine.prescription")}
+              value={rxFilter}
+              onChange={(e) => {
+                setPage(0);
+                setRxFilter(e.target.value as RxFilter);
+              }}
+              className="w-full sm:w-40"
+            >
+              <NativeSelectOption value="all">
+                {t("staff.prescriptions.all")}
+              </NativeSelectOption>
+              <NativeSelectOption value="true">
+                {t("catalog.requiresPrescription")}
+              </NativeSelectOption>
+              <NativeSelectOption value="false">
+                {t("catalog.otcOnly")}
+              </NativeSelectOption>
+            </NativeSelect>
+            <NativeSelect
+              aria-label={t("admin.fields.stock_quantity")}
+              value={stockFilter}
+              onChange={(e) => setStockFilter(e.target.value as StockFilter)}
+              className="w-full sm:w-36"
+            >
+              <NativeSelectOption value="all">
+                {t("staff.prescriptions.all")}
+              </NativeSelectOption>
+              <NativeSelectOption value="low">
+                {t("analytics.level.low")}
+              </NativeSelectOption>
+              <NativeSelectOption value="out">
+                {t("analytics.level.out")}
+              </NativeSelectOption>
+            </NativeSelect>
+          </div>
           <Button
             type="button"
             variant="outline"
             disabled={exportCsv.isPending}
             onClick={() => exportCsv.mutate()}
+            className="w-full sm:ml-auto sm:w-auto"
           >
             <DownloadIcon />
             {t("admin.exportCsv")}
