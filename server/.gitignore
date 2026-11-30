@@ -48,4 +48,5 @@ run_dev.py
 # CLOUDINARY_URL is configured, see core/file_storage.py
 uploads/
 
-scripts/
+scripts/*
+!scripts/upload_seed.py

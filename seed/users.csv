@@ -1,0 +1,5 @@
+email,password,full_name,role,phone,notify_email,notify_whatsapp
+admin@pillpoint.com,PPadmin!,Admin,admin,,true,false
+pharmacist@pillpoint.com,PPpharm1!,Pharmacist,pharmacist,,true,false
+cashier@pillpoint.com,PPcash1!,Cashier,cashier,,true,false
+customer@pillpoint.com,PPcust1!,Demo Customer,customer,,true,false
